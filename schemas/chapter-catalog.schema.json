@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/chapter-catalog.schema.json",
+  "title": "Novel Chapter Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "chapter_catalog"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog_mode", "chapters", "volumes", "anomalies", "recommended_batches"],
+      "properties": {
+        "catalog_mode": {"enum": ["initial", "merge"]},
+        "chapters": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/chapter"}
+        },
+        "volumes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/volume"}
+        },
+        "anomalies": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/anomaly"}
+        },
+        "recommended_batches": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/batch"}
+        }
+      }
+    },
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["novel_id", "title", "source_file", "input_mode"],
+      "properties": {
+        "novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"},
+        "source_file": {"type": "string"},
+        "input_mode": {"enum": ["local_file", "pasted_batch"]}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chapter_start", "chapter_end", "volume_ids"],
+      "properties": {
+        "chapter_start": {"type": "integer", "minimum": 0},
+        "chapter_end": {"type": "integer", "minimum": 0},
+        "volume_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}
+      }
+    },
+    "sourceRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "start", "end"],
+      "properties": {
+        "kind": {"enum": ["line", "paragraph", "character"]},
+        "start": {"type": "integer", "minimum": 1},
+        "end": {"type": "integer", "minimum": 1}
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chapter_id", "ordinal", "title", "heading", "volume_id", "source_range", "word_count", "parse_status"],
+      "properties": {
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "ordinal": {"type": "integer", "minimum": 1},
+        "title": {"type": "string"},
+        "heading": {"type": "string"},
+        "volume_id": {"type": "string", "pattern": "^(vol-[0-9]{3}|)$"},
+        "source_range": {"$ref": "#/$defs/sourceRange"},
+        "word_count": {"type": "integer", "minimum": 0},
+        "parse_status": {"enum": ["complete", "partial", "duplicate", "unresolved"]}
+      }
+    },
+    "volume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["volume_id", "title", "chapter_start", "chapter_end", "boundary_source", "source_ref"],
+      "properties": {
+        "volume_id": {"type": "string", "pattern": "^vol-[0-9]{3}$"},
+        "title": {"type": "string"},
+        "chapter_start": {"type": "integer", "minimum": 1},
+        "chapter_end": {"type": "integer", "minimum": 1},
+        "boundary_source": {"enum": ["explicit", "inferred"]},
+        "source_ref": {"type": "string"}
+      }
+    },
+    "anomaly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "severity", "description", "source_ref"],
+      "properties": {
+        "type": {"enum": ["missing_chapter", "duplicate_chapter", "out_of_order", "unparsed_text", "partial_chapter", "volume_conflict", "other"]},
+        "severity": {"enum": ["warning", "blocking"]},
+        "description": {"type": "string", "minLength": 1},
+        "source_ref": {"type": "string"}
+      }
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batch_id", "chapter_ids", "chapter_start", "chapter_end", "estimated_chars", "continuity_context"],
+      "properties": {
+        "batch_id": {"type": "string", "pattern": "^batch-[0-9]{4,}-[0-9]{4,}$"},
+        "chapter_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+        "chapter_start": {"type": "integer", "minimum": 1},
+        "chapter_end": {"type": "integer", "minimum": 1},
+        "estimated_chars": {"type": "integer", "minimum": 0},
+        "continuity_context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["previous_chapter_ids", "next_chapter_ids"],
+          "properties": {
+            "previous_chapter_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+            "next_chapter_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}}
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confidence", "coverage", "passed", "warnings"],
+      "properties": {
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "passed": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "resumeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "processed_ids", "next_input"],
+      "properties": {
+        "status": {"enum": ["complete", "partial", "blocked"]},
+        "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "next_input": {"type": "string"},
+        "stable_id_watermarks": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

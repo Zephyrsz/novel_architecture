@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/chapter-facts.schema.json",
+  "title": "Novel Chapter Facts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "chapter_facts"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batch_id", "chapters"],
+      "properties": {
+        "batch_id": {"type": "string", "pattern": "^batch-[0-9]{4,}-[0-9]{4,}$"},
+        "chapters": {"type": "array", "items": {"$ref": "#/$defs/chapterFact"}}
+      }
+    },
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["novel_id", "title", "source_file", "input_mode"],
+      "properties": {
+        "novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"},
+        "source_file": {"type": "string"},
+        "input_mode": {"enum": ["local_file", "pasted_batch"]}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chapter_start", "chapter_end", "volume_ids"],
+      "properties": {
+        "chapter_start": {"type": "integer", "minimum": 0},
+        "chapter_end": {"type": "integer", "minimum": 0},
+        "volume_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}
+      }
+    },
+    "sourceRefs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^src-ch[0-9]{4,}-(L|P)[0-9]{4}-(L|P)[0-9]{4}$"}
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node_id", "statement", "source_refs", "confidence"],
+      "properties": {
+        "node_id": {"type": "string"},
+        "statement": {"type": "string", "minLength": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "plotBeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beat_id", "sequence", "beat_type", "description", "participants", "causal_predecessors", "source_refs", "confidence"],
+      "properties": {
+        "beat_id": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"},
+        "sequence": {"type": "integer", "minimum": 1},
+        "beat_type": {"enum": ["setup", "action", "decision", "revelation", "conflict", "outcome", "transition", "payoff", "other"]},
+        "description": {"type": "string", "minLength": 1},
+        "participants": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "causal_predecessors": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "chapterFunction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary", "secondary", "rationale", "source_refs", "confidence"],
+      "properties": {
+        "primary": {"enum": ["introduction", "setup", "escalation", "transition", "reversal", "revelation", "payoff", "climax", "resolution", "aftermath", "other"]},
+        "secondary": {"type": "array", "uniqueItems": true, "items": {"enum": ["introduction", "setup", "escalation", "transition", "reversal", "revelation", "payoff", "climax", "resolution", "aftermath", "other"]}},
+        "rationale": {"type": "string", "minLength": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "event_type", "subject_mention", "object_mentions", "description", "payload", "source_refs", "confidence"],
+      "properties": {
+        "event_id": {"type": "string", "pattern": "^evt-ch[0-9]{4,}-[0-9]{3}$"},
+        "event_type": {"enum": ["character_state_changed", "power_breakthrough", "relationship_changed", "world_rule_revealed", "world_rule_broken", "open_loop_created", "open_loop_closed", "promise_created", "promise_advanced", "promise_paid_off", "artifact_obtained", "conflict_started", "conflict_resolved", "location_changed", "other"]},
+        "subject_mention": {"type": "string"},
+        "object_mentions": {"type": "array", "items": {"type": "string"}},
+        "description": {"type": "string", "minLength": 1},
+        "payload": {"type": "object"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "stateDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject_mention", "field", "old", "new", "reason", "source_refs", "confidence"],
+      "properties": {
+        "subject_mention": {"type": "string", "minLength": 1},
+        "field": {"type": "string", "minLength": 1},
+        "old": {"type": "string"},
+        "new": {"type": "string"},
+        "reason": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "entityMention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mention", "entity_type", "role", "source_refs", "confidence"],
+      "properties": {
+        "mention": {"type": "string", "minLength": 1},
+        "entity_type": {"enum": ["character", "organization", "location", "item", "faction", "ability", "rule", "other"]},
+        "role": {"enum": ["subject", "object", "participant", "mentioned", "setting"]},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scene_id", "sequence", "location_mention", "character_mentions", "summary", "time_anchor", "source_refs"],
+      "properties": {
+        "scene_id": {"type": "string", "pattern": "^scene-ch[0-9]{4,}-[0-9]{3}$"},
+        "sequence": {"type": "integer", "minimum": 1},
+        "location_mention": {"type": "string"},
+        "character_mentions": {"type": "array", "items": {"type": "string"}},
+        "summary": {"type": "string", "minLength": 1},
+        "time_anchor": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "hook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "hook_type", "question", "strength", "status", "source_refs"],
+      "properties": {
+        "position": {"enum": ["opening", "ending"]},
+        "hook_type": {"enum": ["crisis", "mystery", "reversal", "promise", "goal", "emotion", "information_gap", "other"]},
+        "question": {"type": "string", "minLength": 1},
+        "strength": {"enum": ["weak", "medium", "strong"]},
+        "status": {"enum": ["opened", "answered", "partially_answered", "carried"]},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "promise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["promise_id", "action", "description", "expected_payoff", "source_refs", "confidence"],
+      "properties": {
+        "promise_id": {"type": "string", "pattern": "^promise-[a-z0-9-]+$"},
+        "action": {"enum": ["created", "advanced", "paid_off", "abandoned"]},
+        "description": {"type": "string", "minLength": 1},
+        "expected_payoff": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_ref", "chapter_id", "locator", "excerpt", "supports"],
+      "properties": {
+        "source_ref": {"type": "string", "pattern": "^src-ch[0-9]{4,}-(L|P)[0-9]{4}-(L|P)[0-9]{4}$"},
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "start", "end"],
+          "properties": {
+            "kind": {"enum": ["line", "paragraph"]},
+            "start": {"type": "integer", "minimum": 1},
+            "end": {"type": "integer", "minimum": 1}
+          }
+        },
+        "excerpt": {"type": "string", "maxLength": 100},
+        "supports": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uncertainty_id", "description", "confidence", "source_refs"],
+      "properties": {
+        "uncertainty_id": {"type": "string"},
+        "description": {"type": "string", "minLength": 1},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 0.79},
+        "source_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "chapterFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chapter_id", "ordinal", "title", "summary", "plot_beats", "inferred_structure", "chapter_functions", "events", "state_deltas", "entity_mentions", "scenes", "hooks", "promises", "strand", "evidence", "uncertainties"],
+      "properties": {
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "ordinal": {"type": "integer", "minimum": 1},
+        "title": {"type": "string"},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 600},
+        "plot_beats": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/plotBeat"}},
+        "inferred_structure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cbn", "cpns", "cen", "inference_confidence"],
+          "properties": {
+            "cbn": {"$ref": "#/$defs/node"},
+            "cpns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}},
+            "cen": {"$ref": "#/$defs/node"},
+            "inference_confidence": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "chapter_functions": {"$ref": "#/$defs/chapterFunction"},
+        "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+        "state_deltas": {"type": "array", "items": {"$ref": "#/$defs/stateDelta"}},
+        "entity_mentions": {"type": "array", "items": {"$ref": "#/$defs/entityMention"}},
+        "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}},
+        "hooks": {"type": "array", "items": {"$ref": "#/$defs/hook"}},
+        "promises": {"type": "array", "items": {"$ref": "#/$defs/promise"}},
+        "strand": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dominant", "quest", "fire", "constellation", "rationale", "source_refs"],
+          "properties": {
+            "dominant": {"enum": ["Quest", "Fire", "Constellation", "Mixed"]},
+            "quest": {"type": "number", "minimum": 0, "maximum": 1},
+            "fire": {"type": "number", "minimum": 0, "maximum": 1},
+            "constellation": {"type": "number", "minimum": 0, "maximum": 1},
+            "rationale": {"type": "string"},
+            "source_refs": {"$ref": "#/$defs/sourceRefs"}
+          }
+        },
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+        "uncertainties": {"type": "array", "items": {"$ref": "#/$defs/uncertainty"}}
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confidence", "coverage", "passed", "warnings"],
+      "properties": {
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "passed": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "resumeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "processed_ids", "next_input"],
+      "properties": {
+        "status": {"enum": ["complete", "partial", "blocked"]},
+        "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "next_input": {"type": "string"},
+        "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      }
+    }
+  }
+}
