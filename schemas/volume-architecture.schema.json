@@ -121,7 +121,7 @@
         "climax": {"$ref": "#/$defs/claim"},
         "ending_hook": {"$ref": "#/$defs/claim"},
         "key_entity_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"}},
-        "antagonist_tiers": {"type": "array", "items": {"type": "object", "required": ["tier", "entity_ids", "pressure", "source_refs"], "properties": {"tier": {"type": "string"}, "entity_ids": {"type": "array", "items": {"type": "string"}}, "pressure": {"type": "string"}, "source_refs": {"$ref": "#/$defs/sourceRefs"}}, "additionalProperties": false},
+        "antagonist_tiers": {"type": "array", "items": {"type": "object", "required": ["tier", "entity_ids", "pressure", "source_refs"], "properties": {"tier": {"type": "string"}, "entity_ids": {"type": "array", "items": {"type": "string"}}, "pressure": {"type": "string"}, "source_refs": {"$ref": "#/$defs/sourceRefs"}}, "additionalProperties": false}},
         "world_expansion": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
         "power_progression": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
         "resource_changes": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
@@ -139,5 +139,4 @@
     "quality": {"type": "object", "additionalProperties": false, "required": ["confidence", "coverage", "passed", "warnings"], "properties": {"confidence": {"type": "number", "minimum": 0, "maximum": 1}, "coverage": {"type": "number", "minimum": 0, "maximum": 1}, "passed": {"type": "boolean"}, "warnings": {"type": "array", "items": {"type": "string"}}}},
     "resumeState": {"type": "object", "additionalProperties": false, "required": ["status", "processed_ids", "next_input"], "properties": {"status": {"enum": ["complete", "partial", "blocked"]}, "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "next_input": {"type": "string"}, "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}}
   }
-}
 }
