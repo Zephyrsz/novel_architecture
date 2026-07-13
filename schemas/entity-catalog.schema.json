@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/entity-catalog.schema.json",
+  "title": "Novel Entity Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "entity_catalog"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "entities", "aliases", "mention_to_entity", "relationships", "state_timelines", "merge_candidates", "unresolved_mentions"],
+      "properties": {
+        "mode": {"enum": ["initial", "incremental", "final"]},
+        "entities": {"type": "array", "items": {"$ref": "#/$defs/entity"}},
+        "aliases": {"type": "array", "items": {"$ref": "#/$defs/alias"}},
+        "mention_to_entity": {"type": "array", "items": {"$ref": "#/$defs/mentionMapping"}},
+        "relationships": {"type": "array", "items": {"$ref": "#/$defs/relationship"}},
+        "state_timelines": {"type": "array", "items": {"$ref": "#/$defs/stateTimeline"}},
+        "merge_candidates": {"type": "array", "items": {"$ref": "#/$defs/mergeCandidate"}},
+        "unresolved_mentions": {"type": "array", "items": {"$ref": "#/$defs/unresolvedMention"}}
+      }
+    },
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["novel_id", "title", "source_file", "input_mode"],
+      "properties": {
+        "novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"}, "source_file": {"type": "string"},
+        "input_mode": {"enum": ["local_file", "pasted_batch"]}
+      }
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter_start", "chapter_end", "volume_ids"],
+      "properties": {
+        "chapter_start": {"type": "integer", "minimum": 0},
+        "chapter_end": {"type": "integer", "minimum": 0},
+        "volume_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}
+      }
+    },
+    "sourceRefs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "entity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entity_id", "entity_type", "canonical_name", "aliases", "first_chapter", "last_chapter", "attributes", "status", "source_refs", "deprecated_ids"],
+      "properties": {
+        "entity_id": {"type": "string", "pattern": "^ent-(character|organization|location|item|faction|ability|rule|other)-[0-9]{4,}$"},
+        "entity_type": {"enum": ["character", "organization", "location", "item", "faction", "ability", "rule", "other"]},
+        "canonical_name": {"type": "string", "minLength": 1},
+        "aliases": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "first_chapter": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "last_chapter": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "attributes": {"type": "object"},
+        "status": {"enum": ["active", "inactive", "unknown", "deprecated"]},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "deprecated_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "alias": {
+      "type": "object", "additionalProperties": false,
+      "required": ["alias", "entity_id", "chapter_ids", "source_refs", "confidence"],
+      "properties": {
+        "alias": {"type": "string", "minLength": 1},
+        "entity_id": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"},
+        "chapter_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "mentionMapping": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mention", "chapter_id", "entity_id", "confidence", "source_refs"],
+      "properties": {
+        "mention": {"type": "string", "minLength": 1},
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "entity_id": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "relationship": {
+      "type": "object", "additionalProperties": false,
+      "required": ["relationship_id", "from_entity", "to_entity", "relationship_type", "status", "chapter_start", "chapter_end", "source_refs", "confidence"],
+      "properties": {
+        "relationship_id": {"type": "string", "pattern": "^rel-[0-9]{4,}$"},
+        "from_entity": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"},
+        "to_entity": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"},
+        "relationship_type": {"type": "string", "minLength": 1},
+        "status": {"type": "string"},
+        "chapter_start": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "chapter_end": {"type": "string", "pattern": "^(ch[0-9]{4,}|)$"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "stateChange": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter_id", "field", "old", "new", "event_refs", "source_refs"],
+      "properties": {
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "field": {"type": "string", "minLength": 1},
+        "old": {"type": "string"}, "new": {"type": "string"},
+        "event_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^evt-ch[0-9]{4,}-[0-9]{3}$"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "stateTimeline": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entity_id", "changes"],
+      "properties": {
+        "entity_id": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"},
+        "changes": {"type": "array", "items": {"$ref": "#/$defs/stateChange"}}
+      }
+    },
+    "mergeCandidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["left_id", "right_id", "basis", "conflicting_evidence", "confidence", "recommended_action"],
+      "properties": {
+        "left_id": {"type": "string"}, "right_id": {"type": "string"},
+        "basis": {"type": "array", "items": {"type": "string"}},
+        "conflicting_evidence": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 0.79},
+        "recommended_action": {"enum": ["merge_after_review", "keep_separate", "need_more_evidence"]}
+      }
+    },
+    "unresolvedMention": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mention", "chapter_id", "reason", "source_refs"],
+      "properties": {
+        "mention": {"type": "string"},
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "reason": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "quality": {
+      "type": "object", "additionalProperties": false,
+      "required": ["confidence", "coverage", "passed", "warnings"],
+      "properties": {
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "passed": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "resumeState": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "processed_ids", "next_input"],
+      "properties": {
+        "status": {"enum": ["complete", "partial", "blocked"]},
+        "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "next_input": {"type": "string"},
+        "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      }
+    }
+  }
+}

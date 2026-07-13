@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/volume-architecture.schema.json",
+  "title": "Novel Volume Architecture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "volume_architecture"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {"$ref": "#/$defs/volume"},
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["novel_id", "title", "source_file", "input_mode"],
+      "properties": {
+        "novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"}, "source_file": {"type": "string"},
+        "input_mode": {"enum": ["local_file", "pasted_batch"]}
+      }
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter_start", "chapter_end", "volume_ids"],
+      "properties": {
+        "chapter_start": {"type": "integer", "minimum": 0},
+        "chapter_end": {"type": "integer", "minimum": 0},
+        "volume_ids": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}
+      }
+    },
+    "sourceRefs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "claim": {
+      "type": "object", "additionalProperties": false,
+      "required": ["claim", "claim_type", "confidence", "source_refs", "reasoning"],
+      "properties": {
+        "claim": {"type": "string", "minLength": 1},
+        "claim_type": {"enum": ["fact", "inference"]},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "reasoning": {"type": "string"}
+      }
+    },
+    "crisis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sequence", "chapter_id", "pressure", "response", "cost", "source_refs"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1},
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "pressure": {"type": "string", "minLength": 1},
+        "response": {"type": "string"},
+        "cost": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "chapterFunctionEntry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter_id", "primary_function", "storyline_refs", "structural_effect", "source_refs"],
+      "properties": {
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "primary_function": {"enum": ["introduction", "setup", "escalation", "transition", "reversal", "revelation", "payoff", "climax", "resolution", "aftermath", "other"]},
+        "storyline_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^line-[a-z]+-[0-9]{3}$"}},
+        "structural_effect": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "coolPointLoop": {
+      "type": "object", "additionalProperties": false,
+      "required": ["loop_id", "setup_chapters", "release_chapter", "setup", "release", "reaction_layers", "transition", "source_refs"],
+      "properties": {
+        "loop_id": {"type": "string", "pattern": "^cool-loop-[0-9]{3}$"},
+        "setup_chapters": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+        "release_chapter": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "setup": {"type": "string"}, "release": {"type": "string"},
+        "reaction_layers": {"type": "array", "items": {"type": "string"}},
+        "transition": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "promiseEntry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["promise_id", "description", "created_chapter", "advance_chapters", "payoff_chapter", "status", "source_refs"],
+      "properties": {
+        "promise_id": {"type": "string"},
+        "description": {"type": "string", "minLength": 1},
+        "created_chapter": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "advance_chapters": {"type": "array", "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+        "payoff_chapter": {"type": "string", "pattern": "^(ch[0-9]{4,}|)$"},
+        "status": {"enum": ["active", "paid_off", "abandoned", "carried_to_next_volume"]},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "uncertainty": {
+      "type": "object", "additionalProperties": false,
+      "required": ["description", "confidence", "source_refs"],
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 0.79},
+        "source_refs": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "volume": {
+      "type": "object", "additionalProperties": false,
+      "required": ["volume_id", "title", "chapter_start", "chapter_end", "boundary_source", "boundary_confidence", "volume_goal", "core_conflict", "opening_state", "crisis_chain", "midpoint_reversal", "climax", "ending_hook", "key_entity_ids", "antagonist_tiers", "world_expansion", "power_progression", "resource_changes", "strand_distribution", "cool_point_loops", "promise_payoff_map", "chapter_function_sequence", "key_beat_refs", "facts", "inferences", "uncertainties", "source_refs"],
+      "properties": {
+        "volume_id": {"type": "string", "pattern": "^vol-[0-9]{3}$"},
+        "title": {"type": "string"},
+        "chapter_start": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "chapter_end": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "boundary_source": {"enum": ["explicit", "inferred"]},
+        "boundary_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "volume_goal": {"$ref": "#/$defs/claim"},
+        "core_conflict": {"$ref": "#/$defs/claim"},
+        "opening_state": {"type": "string"},
+        "crisis_chain": {"type": "array", "items": {"$ref": "#/$defs/crisis"}},
+        "midpoint_reversal": {"$ref": "#/$defs/claim"},
+        "climax": {"$ref": "#/$defs/claim"},
+        "ending_hook": {"$ref": "#/$defs/claim"},
+        "key_entity_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"}},
+        "antagonist_tiers": {"type": "array", "items": {"type": "object", "required": ["tier", "entity_ids", "pressure", "source_refs"], "properties": {"tier": {"type": "string"}, "entity_ids": {"type": "array", "items": {"type": "string"}}, "pressure": {"type": "string"}, "source_refs": {"$ref": "#/$defs/sourceRefs"}}, "additionalProperties": false},
+        "world_expansion": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+        "power_progression": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+        "resource_changes": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+        "strand_distribution": {"type": "object", "additionalProperties": false, "required": ["quest", "fire", "constellation", "dominant_sequence"], "properties": {"quest": {"type": "number", "minimum": 0, "maximum": 1}, "fire": {"type": "number", "minimum": 0, "maximum": 1}, "constellation": {"type": "number", "minimum": 0, "maximum": 1}, "dominant_sequence": {"type": "array", "items": {"enum": ["Quest", "Fire", "Constellation", "Mixed"]}}}},
+        "cool_point_loops": {"type": "array", "items": {"$ref": "#/$defs/coolPointLoop"}},
+        "promise_payoff_map": {"type": "array", "items": {"$ref": "#/$defs/promiseEntry"}},
+        "chapter_function_sequence": {"type": "array", "items": {"$ref": "#/$defs/chapterFunctionEntry"}},
+        "key_beat_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"}},
+        "facts": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+        "inferences": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+        "uncertainties": {"type": "array", "items": {"$ref": "#/$defs/uncertainty"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "quality": {"type": "object", "additionalProperties": false, "required": ["confidence", "coverage", "passed", "warnings"], "properties": {"confidence": {"type": "number", "minimum": 0, "maximum": 1}, "coverage": {"type": "number", "minimum": 0, "maximum": 1}, "passed": {"type": "boolean"}, "warnings": {"type": "array", "items": {"type": "string"}}}},
+    "resumeState": {"type": "object", "additionalProperties": false, "required": ["status", "processed_ids", "next_input"], "properties": {"status": {"enum": ["complete", "partial", "blocked"]}, "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "next_input": {"type": "string"}, "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}}
+  }
+}
+}

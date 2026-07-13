@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/storylines.schema.json",
+  "title": "Novel Storylines",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "storylines"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "lines", "cross_line_interactions", "boundary_candidates", "orphan_beats", "metrics"],
+      "properties": {
+        "mode": {"enum": ["segment", "merge"]},
+        "lines": {"type": "array", "items": {"$ref": "#/$defs/storyline"}},
+        "cross_line_interactions": {"type": "array", "items": {"$ref": "#/$defs/interaction"}},
+        "boundary_candidates": {"type": "array", "items": {"$ref": "#/$defs/boundary"}},
+        "orphan_beats": {"type": "array", "items": {"$ref": "#/$defs/orphanBeat"}},
+        "metrics": {"$ref": "#/$defs/metrics"}
+      }
+    },
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["novel_id", "title", "source_file", "input_mode"],
+      "properties": {
+        "novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string"}, "source_file": {"type": "string"},
+        "input_mode": {"enum": ["local_file", "pasted_batch"]}
+      }
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["chapter_start", "chapter_end", "volume_ids"],
+      "properties": {
+        "chapter_start": {"type": "integer", "minimum": 0},
+        "chapter_end": {"type": "integer", "minimum": 0},
+        "volume_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}
+      }
+    },
+    "sourceRefs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "lifecycle": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stage", "chapter_id", "description", "beat_refs", "source_refs"],
+      "properties": {
+        "stage": {"enum": ["open", "advance", "escalate", "reversal", "climax", "payoff", "pause", "abandon"]},
+        "chapter_id": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "description": {"type": "string", "minLength": 1},
+        "beat_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "storyline": {
+      "type": "object", "additionalProperties": false,
+      "required": ["line_id", "line_type", "title", "summary", "core_question", "goals", "participant_ids", "chapter_start", "chapter_end", "beat_refs", "lifecycle", "status", "source_refs", "confidence"],
+      "properties": {
+        "line_id": {"type": "string", "pattern": "^line-[a-z]+-[0-9]{3}$"},
+        "line_type": {"enum": ["main", "growth", "relationship", "mystery", "revenge", "exploration", "romance", "power", "world", "other"]},
+        "title": {"type": "string", "minLength": 1},
+        "summary": {"type": "string", "minLength": 1},
+        "core_question": {"type": "string"},
+        "goals": {"type": "array", "items": {"type": "string"}},
+        "participant_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^ent-[a-z]+-[0-9]{4,}$"}},
+        "chapter_start": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "chapter_end": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "beat_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"}},
+        "lifecycle": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/lifecycle"}},
+        "status": {"enum": ["active", "resolved", "dormant", "abandoned"]},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "interaction": {
+      "type": "object", "additionalProperties": false,
+      "required": ["interaction_id", "line_ids", "chapter_ids", "beat_refs", "effect", "source_refs"],
+      "properties": {
+        "interaction_id": {"type": "string", "pattern": "^line-interaction-[0-9]{3}$"},
+        "line_ids": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string", "pattern": "^line-[a-z]+-[0-9]{3}$"}},
+        "chapter_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^ch[0-9]{4,}$"}},
+        "beat_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "effect": {"type": "string", "minLength": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "boundary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["boundary_id", "after_chapter", "signals", "suggested_boundary_type", "confidence", "source_refs"],
+      "properties": {
+        "boundary_id": {"type": "string", "pattern": "^boundary-[0-9]{3}$"},
+        "after_chapter": {"type": "string", "pattern": "^ch[0-9]{4,}$"},
+        "signals": {"type": "array", "minItems": 1, "items": {"enum": ["goal_shift", "conflict_closed", "location_shift", "stage_climax", "long_pause", "cast_shift", "explicit_volume", "other"]}},
+        "suggested_boundary_type": {"enum": ["volume", "arc", "phase"]},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "orphanBeat": {
+      "type": "object", "additionalProperties": false,
+      "required": ["beat_ref", "reason", "candidate_line_type", "source_refs"],
+      "properties": {
+        "beat_ref": {"type": "string", "pattern": "^beat-ch[0-9]{4,}-[0-9]{3}$"},
+        "reason": {"type": "string", "minLength": 1},
+        "candidate_line_type": {"type": "string"},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"}
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["total_beats", "assigned_beats", "multi_assigned_beats", "coverage", "overlap"],
+      "properties": {
+        "total_beats": {"type": "integer", "minimum": 0},
+        "assigned_beats": {"type": "integer", "minimum": 0},
+        "multi_assigned_beats": {"type": "integer", "minimum": 0},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "overlap": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "quality": {
+      "type": "object", "additionalProperties": false,
+      "required": ["confidence", "coverage", "passed", "warnings"],
+      "properties": {
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "passed": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "resumeState": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "processed_ids", "next_input"],
+      "properties": {
+        "status": {"enum": ["complete", "partial", "blocked"]},
+        "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "next_input": {"type": "string"},
+        "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      }
+    }
+  }
+}

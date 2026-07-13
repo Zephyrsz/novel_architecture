@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novel-architecture.local/schemas/transferable-patterns.schema.json",
+  "title": "Transferable Novel Patterns",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "artifact_type", "source", "scope", "data", "quality", "resume_state"],
+  "properties": {
+    "schema_version": {"const": "novel-architecture/v1"},
+    "artifact_type": {"const": "transferable_patterns"},
+    "source": {"$ref": "#/$defs/source"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["patterns", "do_not_copy", "transformation_requirements", "contamination_warnings", "sanitization"],
+      "properties": {
+        "patterns": {"type": "array", "items": {"$ref": "#/$defs/pattern"}},
+        "do_not_copy": {"type": "array", "items": {"type": "string"}},
+        "transformation_requirements": {"type": "array", "items": {"$ref": "#/$defs/transformation"}},
+        "contamination_warnings": {"type": "array", "items": {"$ref": "#/$defs/contamination"}},
+        "sanitization": {"$ref": "#/$defs/sanitization"}
+      }
+    },
+    "quality": {"$ref": "#/$defs/quality"},
+    "resume_state": {"$ref": "#/$defs/resumeState"}
+  },
+  "$defs": {
+    "source": {"type": "object", "additionalProperties": false, "required": ["novel_id", "title", "source_file", "input_mode"], "properties": {"novel_id": {"type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9-]*$"}, "title": {"type": "string"}, "source_file": {"type": "string"}, "input_mode": {"enum": ["local_file", "pasted_batch"]}}},
+    "scope": {"type": "object", "additionalProperties": false, "required": ["chapter_start", "chapter_end", "volume_ids"], "properties": {"chapter_start": {"type": "integer", "minimum": 1}, "chapter_end": {"type": "integer", "minimum": 1}, "volume_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^vol-[0-9]{3}$"}}}},
+    "sourceRefs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "pattern": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pattern_id", "category", "title", "condition_framework", "mechanism", "emotional_effect", "applicability", "failure_modes", "transformation_steps", "variables_must_change", "avoid_copying", "source_refs", "confidence"],
+      "properties": {
+        "pattern_id": {"type": "string", "pattern": "^pattern-[a-z]+-[0-9]{3}$"},
+        "category": {"enum": ["reader_promise", "opening_hook", "cool_point_loop", "protagonist_pressure", "antagonist_escalation", "relationship_progression", "world_reveal", "power_growth", "pacing", "chapter_end", "payoff", "other"]},
+        "title": {"type": "string", "minLength": 1},
+        "condition_framework": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "mechanism": {"type": "string", "minLength": 1},
+        "emotional_effect": {"type": "string", "minLength": 1},
+        "applicability": {"type": "array", "items": {"type": "string"}},
+        "failure_modes": {"type": "array", "items": {"type": "string"}},
+        "transformation_steps": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "variables_must_change": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "avoid_copying": {"type": "array", "items": {"type": "string"}},
+        "source_refs": {"$ref": "#/$defs/sourceRefs"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "transformation": {"type": "object", "additionalProperties": false, "required": ["pattern_id", "required_changes", "differentiation_test"], "properties": {"pattern_id": {"type": "string", "pattern": "^pattern-[a-z]+-[0-9]{3}$"}, "required_changes": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "differentiation_test": {"type": "string", "minLength": 1}}},
+    "contamination": {"type": "object", "additionalProperties": false, "required": ["field_path", "detected_value", "reason", "required_action"], "properties": {"field_path": {"type": "string"}, "detected_value": {"type": "string"}, "reason": {"type": "string"}, "required_action": {"enum": ["remove", "generalize", "rewrite_structure", "human_review"]}}},
+    "sanitization": {"type": "object", "additionalProperties": false, "required": ["scanned_terms", "removed_terms", "longest_quote_chars", "unique_style_imitation_requested", "passed"], "properties": {"scanned_terms": {"type": "integer", "minimum": 0}, "removed_terms": {"type": "array", "items": {"type": "string"}}, "longest_quote_chars": {"type": "integer", "minimum": 0, "maximum": 100}, "unique_style_imitation_requested": {"type": "boolean"}, "passed": {"type": "boolean"}}},
+    "quality": {"type": "object", "additionalProperties": false, "required": ["confidence", "coverage", "passed", "warnings"], "properties": {"confidence": {"type": "number", "minimum": 0, "maximum": 1}, "coverage": {"type": "number", "minimum": 0, "maximum": 1}, "passed": {"type": "boolean"}, "warnings": {"type": "array", "items": {"type": "string"}}}},
+    "resumeState": {"type": "object", "additionalProperties": false, "required": ["status", "processed_ids", "next_input"], "properties": {"status": {"enum": ["complete", "partial", "blocked"]}, "processed_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "next_input": {"type": "string"}, "stable_id_watermarks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}}
+  }
+}
